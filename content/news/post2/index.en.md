@@ -1,5 +1,5 @@
 ---
-title: "Berlin"
+title: "Szczecin"
 date: 2026-08-19
 # description: "description 1 (EN)"
 # featureimage: "pic1.jpg"
