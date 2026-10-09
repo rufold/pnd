@@ -1,0 +1,101 @@
+{{/* Video links (YouTube, Facebook) become click-to-load embeds; everything
+  else falls through to the theme's regular link rendering below. */}}
+{{- $u := urls.Parse .Destination -}}
+{{- $host := $u.Host | strings.TrimPrefix "www." | strings.TrimPrefix "m." -}}
+{{- $provider := "" -}}
+{{- $src := "" -}}
+{{- $thumb := "" -}}
+{{- $vertical := false -}}
+
+{{- $ytID := "" -}}
+{{- if in (slice "youtube.com" "youtube-nocookie.com") $host -}}
+  {{- if eq $u.Path "/watch" -}}
+    {{- $ytID = $u.Query.Get "v" -}}
+  {{- else -}}
+    {{- with findRESubmatch `^/(shorts|live|embed)/([\w-]+)` $u.Path 1 -}}
+      {{- $ytID = index (index . 0) 2 -}}
+      {{- $vertical = eq (index (index . 0) 1) "shorts" -}}
+    {{- end -}}
+  {{- end -}}
+{{- else if eq $host "youtu.be" -}}
+  {{- $ytID = strings.TrimPrefix "/" $u.Path -}}
+{{- end -}}
+
+{{- if $ytID -}}
+  {{- $provider = "YouTube" -}}
+  {{- $src = printf "https://www.youtube-nocookie.com/embed/%s?autoplay=1&rel=0" $ytID -}}
+  {{- with $u.Query.Get "t" -}}
+    {{- with findRESubmatch `^(\d+)s?$` . 1 -}}
+      {{- $src = printf "%s&start=%s" $src (index (index . 0) 1) -}}
+    {{- end -}}
+  {{- end -}}
+  {{/* Thumbnail is downloaded at build time, so visitors make no request to
+    Google until they click play. */}}
+  {{- with try (resources.GetRemote (printf "https://i.ytimg.com/vi/%s/hqdefault.jpg" $ytID)) -}}
+    {{- with .Err -}}
+      {{- warnf "video thumbnail for %s: %s" $ytID . -}}
+    {{- else with .Value -}}
+      {{- $thumb = .RelPermalink -}}
+    {{- end -}}
+  {{- end -}}
+{{- else if or
+  (and (eq $host "facebook.com") (or (strings.HasPrefix $u.Path "/reel/") (strings.Contains $u.Path "/videos/") (eq $u.Path "/watch") (eq $u.Path "/watch/")))
+  (eq $host "fb.watch")
+-}}
+  {{- $provider = "Facebook" -}}
+  {{- $vertical = strings.HasPrefix $u.Path "/reel/" -}}
+  {{- $src = printf "https://www.facebook.com/plugins/video.php?href=%s&show_text=false&autoplay=true" (urlquery .Destination) -}}
+{{- end -}}
+
+{{- if $provider -}}
+{{/* A "#link" suffix marks videos the provider refuses to embed (e.g. reels
+  with licensed music): the card stays, but clicking opens the provider. */}}
+{{- $external := eq $u.Fragment "link" -}}
+{{- $label := cond $external (T "video.watchOn" (dict "Provider" $provider)) (printf "%s (%s)" (T "video.play") $provider) -}}
+<a class="video-embed{{ if $vertical }} video-embed--vertical{{ end }}{{ if $external }} video-embed--external{{ end }}"
+  href="{{ strings.TrimSuffix "#link" .Destination }}" {{ if not $external }}data-embed-src="{{ $src }}"{{ end }}
+  target="_blank" rel="noreferrer" aria-label="{{ $label }}">
+  {{- with $thumb }}<img class="nozoom" src="{{ . }}" alt="" loading="lazy">{{ end -}}
+  <span class="video-embed-play" aria-hidden="true"></span>
+  <span class="video-embed-provider">{{ if $external }}{{ $label }} ↗{{ else }}{{ $provider }}{{ end }}</span>
+</a>
+{{- else -}}
+
+{{/* From Hugo, Apache v2 license
+  https://github.com/gohugoio/hugo/blob/master/tpl/tplimpl/embedded/templates/_markup/render-link.html
+*/}}
+{{- $href := $u.String -}}
+{{- if strings.HasPrefix $u.String "#" -}}
+  {{- $href = printf "%s#%s" .PageInner.RelPermalink $u.Fragment -}}
+{{- else if and $href (not $u.IsAbs) -}}
+  {{- $path := strings.TrimPrefix "./" $u.Path -}}
+  {{- with or
+    ($.PageInner.GetPage $path)
+    ($.PageInner.Resources.Get $path)
+    (resources.Get $path)
+  -}}
+    {{- $href = .RelPermalink -}}
+    {{- with $u.RawQuery -}}
+      {{- $href = printf "%s?%s" $href . -}}
+    {{- end -}}
+    {{- with $u.Fragment -}}
+      {{- $href = printf "%s#%s" $href . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{/* Open external links in a new tab if
+  configured to do so by the page param externalLinkForceNewTab
+  or site param article.externalLinkForceNewTab
+  and the link starts with http: or https:
+*/}}
+{{- $forceNewTab := .Page.Params.externalLinkForceNewTab | default (.Page.Site.Params.article.externalLinkForceNewTab | default true) -}}
+{{- $isExternal := or (strings.HasPrefix .Destination "http:") (strings.HasPrefix .Destination "https:") -}}
+{{- $newTab := and $forceNewTab $isExternal -}}
+
+<a href="{{ $href }}" {{ with .Title }}title="{{ . }}"{{ end }}
+  {{- if $newTab }} target="_blank" rel="noreferrer"{{ end }}>
+  {{- .Text | safeHTML -}}
+</a>
+{{- end -}}
+{{- /* Trim EOF */ -}}

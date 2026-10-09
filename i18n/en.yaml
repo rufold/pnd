@@ -10,3 +10,7 @@ member:
   activityLink: "..."
   websiteLink: "website"
   instagramLink: "instagram"
+
+video:
+  play: "Play video"
+  watchOn: "Watch on {{ .Provider }}"

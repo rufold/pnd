@@ -1,7 +1,8 @@
 ---
-title: "Szczecin"
+title: "Berlin"
 date: 2026-08-19
-# description: "description 1 (EN)"
+aliases: ["/news/post1/"]
+# description: "opis 1"
 # featureimage: "pic1.jpg"
 persons: ["mikolaj"]
 ---

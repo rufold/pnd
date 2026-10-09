@@ -10,3 +10,7 @@ member:
   activityLink: "twórczość"
   websiteLink: "strona internetowa"
   instagramLink: "instagram"
+
+video:
+  play: "Odtwórz wideo"
+  watchOn: "Obejrzyj w serwisie {{ .Provider }}"

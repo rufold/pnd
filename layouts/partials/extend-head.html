@@ -1,0 +1,4 @@
+{{ $videoCSS := resources.Get "css/video-embed.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $videoCSS.RelPermalink }}" integrity="{{ $videoCSS.Data.Integrity }}">
+{{ $videoJS := resources.Get "js/video-embed.js" | minify | fingerprint }}
+<script src="{{ $videoJS.RelPermalink }}" integrity="{{ $videoJS.Data.Integrity }}" defer></script>
