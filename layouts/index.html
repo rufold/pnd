@@ -6,6 +6,8 @@
 <div class="team-page">
 
     <div class="team-logo">
+        <p class="team-logo-caption">{{ i18n "site.tagline" | strings.TrimSpace }}</p>
+
         {{ $logo := resources.Get "images/logo3.png" }}
 
         {{ if $logo }}
@@ -13,8 +15,6 @@
         {{ else }}
         <p>Logo not found</p>
         {{ end }}
-
-        <p class="team-logo-caption">{{ i18n "site.tagline" }}</p>
     </div>
 
     <!-- zamiast bio - opis podejścia do idei PND -->
